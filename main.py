@@ -1,9 +1,13 @@
+
 import os
+import logging
 import telebot
 from flask import Flask, request, abort
 
-TOKEN = os.environ.get("BOT_TOKEN")
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
+TOKEN = os.environ.get("BOT_TOKEN")
 if not TOKEN:
     raise RuntimeError("BOT_TOKEN is missing")
 
@@ -21,22 +25,33 @@ def start(message):
 
 @app.route("/")
 def home():
-    return "Chicken Dash Bot is running!"
+    return "Chicken Dash Bot is running!", 200
 
 @app.route("/webhook", methods=["POST"])
 def webhook():
-    if not request.is_json:
-        abort(403)
+    data = request.get_json(silent=True)
 
-    update = telebot.types.Update.de_json(request.get_json())
-    bot.process_new_updates([update])
-    return "OK", 200
+    if not data:
+        abort(400)
+
+    try:
+        update = telebot.types.Update.de_json(data)
+        bot.process_new_updates([update])
+        logger.info("Update processed successfully")
+        return "OK", 200
+    except Exception:
+        logger.exception("Webhook processing failed")
+        return "Error", 500
 
 webhook_url = os.environ.get("RENDER_EXTERNAL_URL")
 
 if webhook_url:
-    bot.remove_webhook()
-    bot.set_webhook(url=webhook_url + "/webhook")
+    result = bot.set_webhook(
+        url=webhook_url.rstrip("/") + "/webhook"
+    )
+    logger.info("Webhook registration result: %s", result)
+else:
+    logger.error("RENDER_EXTERNAL_URL is missing")
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 10000))
