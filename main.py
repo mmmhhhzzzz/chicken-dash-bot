@@ -12,6 +12,8 @@ if not TOKEN:
     raise RuntimeError("BOT_TOKEN is missing")
 
 bot = telebot.TeleBot(TOKEN)
+bot.set_update_listener(lambda updates: logger.info("Listener received %s update(s)", len(updates)))
+
 app = Flask(__name__)
 
 @bot.message_handler(commands=["start"])
