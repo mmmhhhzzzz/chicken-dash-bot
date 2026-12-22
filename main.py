@@ -31,7 +31,7 @@ def start(message):
 
 @bot.message_handler(func=lambda message: True)
 def other_messages(message):
-    logger.info("Message received: %s", message.text)
+    logger.info("Message received")
     try:
         bot.reply_to(message, "🐔 البوت يستقبل رسائلك بنجاح!")
     except Exception:
@@ -44,6 +44,11 @@ def home():
 @app.route("/webhook", methods=["POST"])
 def webhook():
     data = request.get_json(silent=True)
+    logger.info(
+        "Incoming update keys: %s",
+        list(data.keys()) if data else "NO DATA"
+    )
+
     if not data:
         abort(400)
 
