@@ -14,14 +14,28 @@ if not TOKEN:
 bot = telebot.TeleBot(TOKEN)
 app = Flask(__name__)
 
-@bot.message_handler(commands=['start'])
+@bot.message_handler(commands=["start"])
 def start(message):
-    bot.reply_to(
-        message,
-        "🐔 أهلاً بك في Chicken Dash Bot!\n"
-        "سأرسل لك تنبيهات تجريبية عن اللعبة.\n"
-        "لا أستطيع التنبؤ بالنتائج أو ضمان الربح."
-    )
+    logger.info("START received from chat %s", message.chat.id)
+    try:
+        bot.send_message(
+            message.chat.id,
+            "🐔 أهلاً بك في Chicken Dash Bot!\n"
+            "البوت يعمل الآن بنجاح!\n"
+            "سأرسل لك تنبيهات تجريبية عن اللعبة.\n"
+            "لا أستطيع التنبؤ بالنتائج أو ضمان الربح."
+        )
+        logger.info("START reply sent successfully")
+    except Exception:
+        logger.exception("Failed to send START reply")
+
+@bot.message_handler(func=lambda message: True)
+def other_messages(message):
+    logger.info("Message received: %s", message.text)
+    try:
+        bot.reply_to(message, "🐔 البوت يستقبل رسائلك بنجاح!")
+    except Exception:
+        logger.exception("Failed to send message reply")
 
 @app.route("/")
 def home():
@@ -30,7 +44,6 @@ def home():
 @app.route("/webhook", methods=["POST"])
 def webhook():
     data = request.get_json(silent=True)
-
     if not data:
         abort(400)
 
